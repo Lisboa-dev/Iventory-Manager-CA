@@ -1,0 +1,223 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+
+model user_settings{
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @unique
+  theme     String   @default("LIGHT")
+  notifications Boolean @default(true)
+  lenguage_preference String  @default("EN")
+}
+
+model User_Profile{
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String      @unique
+  bio       String?
+  avatarUrl String?
+  phoneNumber Boolean @default(false)
+  emailVerified Boolean @default(false)
+}
+
+model User {
+  id      String      @id  @unique
+  email   String   @unique
+  userName    String @unique 
+  name String?
+  phoneNumber String?
+  password String  
+  status  String  @default("ACTIVE")  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  roles   String[] @default(["USER"]) 
+
+  profile User_Profile?
+  settings user_settings?
+ 
+  memberships TenantsToUser[] @relation("UserToTenant")
+  
+}
+
+model TenantsToUser{
+  id        Int      @id @default(autoincrement())
+  tenant    Tenants  @relation(fields: [tenantId], references: [id])
+  tenantId  Int
+  user      User     @relation(name: "UserToTenant", fields: [userId], references: [id])
+  userId    String
+  roles     String[] @default(["USER"])
+  works     String[] @default(["INVENTORY_MANAGER"])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, tenantId])
+}
+
+model Tenants {
+  id        Int      @id @default(autoincrement())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     TenantsToUser[]
+  
+}
+
+
+model Product{
+  id          String @id @default(uuid())
+  fabricante  String
+  nome        String
+  descricao   String
+  unidadade_medida    String @default("UN")
+  quantidade  Int
+  preco       String
+ 
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category    Category @relation(fields: [categoryId], references: [id])
+  categoryId  Int
+
+  entrada_estoque  Entrada_Estoque @relation(fields: [entrada_estoqueId], references: [id])
+  entrada_estoqueId Int
+  
+  product_itens Product_Item[]
+}
+
+
+
+model Product_Item{
+  id          String @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  status      String   @default("AVAILABLE")
+  expiryDate  DateTime? 
+  
+
+  product     Product  @relation(fields: [productId], references: [id])
+  productId   String
+  lote        Lote     @relation(fields: [loteId], references: [id])
+  loteId      Int
+  localizacao  Localizacao_Estoque @relation(fields: [localizacao_estoqueId], references: [id])
+  localizacao_estoqueId Int
+  reserva_estoque Reserva_Estoque? @relation(name:"ItemToReserva", fields: [reserva_estoqueId], references: [id])
+  reserva_estoqueId Int?
+  Ajuste Ajuste_Estoque[]
+  Movimentacao movimentacao_estoque[]
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  products  Product[]
+} 
+
+model Fornecedor {
+  id        Int      @id @default(autoincrement())
+  name      String
+  contact   String
+  entradas  Entrada_Estoque[]
+  contratos Contrato[]
+}
+
+model Contrato {
+  id          Int      @id @default(autoincrement())
+  descricao   String
+  valor       Float
+  data_inicio DateTime
+  data_fim    DateTime
+  fornecedor   Fornecedor @relation(fields: [fornecedorId], references: [id])
+  fornecedorId Int
+  Document    String?
+}
+
+model Entrada_Estoque {
+  id          Int      @id @default(autoincrement())
+  quantidade  Int
+  data_entrada DateTime @default(now())
+
+  fornecedor   Fornecedor @relation(fields: [fornecedorId], references: [id])
+  fornecedorId Int
+  products    Product[]
+  Lote       Lote[]
+}
+
+
+model Lote {
+  id               Int      @id @default(autoincrement())
+  codigo_lote      String   @unique
+  data_fabricacao  DateTime
+  data_validade    DateTime
+
+  entrada_estoque  Entrada_Estoque @relation(fields: [entrada_estoqueId], references: [id])
+  entrada_estoqueId Int
+  product_items    Product_Item[]
+
+}
+
+model Reserva_Estoque {
+  id            Int      @id @default(autoincrement())
+  quantidade    Int
+  data_reserva  DateTime @default(now())
+  updatedAt     DateTime @updatedAt 
+  expiryDate    DateTime?
+  status      String   @default("ACTIVE")
+  product_items Product_Item[] @relation(name:"ItemToReserva")
+
+}
+
+model Localizacao_Estoque{
+  id          Int      @id @default(autoincrement())
+  estoque_nome String
+  endereco     String
+  locateInEstoque String
+  localizacao_descricao String
+
+  product_items Product_Item[]
+
+}
+
+model movimentacao_estoque {
+  id              Int      @id @default(autoincrement())
+  quantidade      Int
+  data_movimentacao DateTime @default(now())
+  tipo_movimentacao String
+
+  product_item    Product_Item @relation(fields: [product_item_id], references: [id])
+  product_item_id  String
+}
+
+model Ajuste_Estoque {
+  id              Int      @id @default(autoincrement())
+  quantidade      Int
+  data_ajuste     DateTime @default(now())
+  motivo          String
+
+  product_item    Product_Item @relation(fields: [product_item_id], references: [id])
+  product_item_id  String
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  entity      String
+  entityId    String
+  action      String
+  timestamp   DateTime @default(now())
+  userId      String
+  changes     String
+}

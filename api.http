@@ -1,0 +1,14 @@
+
+
+
+
+###
+GET 'localhost:3000/users'
+
+###
+POST URL
+Content-Type: application/json
+
+{
+    payload
+}
